@@ -1,9 +1,11 @@
-{
-const S = window.SECTIONS || [];
-const DE = window.DE || [];
-const QUIZ = window.QUIZ || [];
-const ROAD = window.ROAD || [];
+// Toàn bộ giao diện. boot.js gọi VAN9_START khi dữ liệu bài học đã sẵn sàng.
+window.VAN9_START = function () {
+let S = window.SECTIONS || [];
+let DE = window.DE || [];
+let QUIZ = window.QUIZ || [];
+let ROAD = window.ROAD || [];
 const app = document.getElementById('app');
+const AU = () => window.VAN9_AUTH || {locked: () => false};
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ---- state: localStorage + hot reload snapshot ----
@@ -17,7 +19,14 @@ if (hot && hot.snapshot) hot.snapshot(() => ({st}));
 
 // ---- index of lessons ----
 const LES = {};
-S.forEach(sec => sec.groups.forEach(g => g.items.forEach(it => { LES[it.id] = {sec, g, it}; })));
+const indexLes = () => { Object.keys(LES).forEach(k => delete LES[k]); S.forEach(sec => sec.groups.forEach(g => g.items.forEach(it => { LES[it.id] = {sec, g, it}; }))); };
+indexLes();
+// Bản GitHub: sau khi đăng nhập và giải mã, nạp nội dung đầy đủ rồi vẽ lại trang.
+window.VAN9_SETDATA = o => {
+  ['SECTIONS', 'DE', 'QUIZ', 'ROAD', 'AUDIO', 'PDFS'].forEach(k => { if (o[k] !== undefined) window[k] = o[k]; });
+  S = window.SECTIONS || []; DE = window.DE || []; QUIZ = window.QUIZ || []; ROAD = window.ROAD || [];
+  indexLes(); run = null; render();
+};
 const flat = sec => sec.groups.flatMap(g => g.items);
 
 // ---- hero exam frames ----
@@ -59,7 +68,7 @@ function home() {
       <div class="cards">${secCards}
         <a class="card" href="#luyen-de"><b>Đề luyện</b><small>${DE.length} đề đủ ba phần, có gợi ý đáp án và bảng tự chấm.</small></a>
         <a class="card" href="#kiem-tra"><b>Kiểm tra nhanh</b><small>${QUIZ.length} câu trắc nghiệm kiến thức tiếng Việt và kiểu văn bản, mỗi lượt 10 câu.</small></a>
-        <a class="card" href="#lo-trinh"><b>Lộ trình 33 buổi</b><small>Theo thứ tự khóa Học cấp tốc · ${bd}/${ROAD.length} buổi đã xong</small><div class="bar"><div style="width:${ROAD.length? bd/ROAD.length*100:0}%"></div></div></a>
+        <a class="card" href="#lo-trinh"><b>Học cấp tốc</b><small>33 buổi ôn theo thứ tự · ${bd}/${ROAD.length} buổi đã xong</small><div class="bar"><div style="width:${ROAD.length? bd/ROAD.length*100:0}%"></div></div></a>
       </div>
       <h2 style="margin-top:40px">Bốn thói quen làm bài được điểm cao</h2>
       <div class="steps">
@@ -84,10 +93,10 @@ function section(sec, lid) {
       <div class="pick">${pick}</div>
       <div class="kick">${esc(sec.t)} · ${esc(g.t)}</div>
       <h2>${esc(cur.t)}</h2>
-      ${audioBox(cur.id)}
+      ${AU().locked() ? AU().box() : `${audioBox(cur.id)}
       ${cur.b}
       ${qs ? `<h3>Tự kiểm tra</h3>${qs}` : ''}
-      <div class="done"><button id="mark" class="${st.done[cur.id]?'':'pri'}" data-id="${cur.id}">${st.done[cur.id]?'Đã học xong bài này ✓':'Đánh dấu đã học xong'}</button></div>
+      <div class="done"><button id="mark" class="${st.done[cur.id]?'':'pri'}" data-id="${cur.id}">${st.done[cur.id]?'Đã học xong bài này ✓':'Đánh dấu đã học xong'}</button></div>`}
       <div class="nextprev">${prev?`<a href="#${prev.id}">← ${esc(prev.t)}</a>`:'<span></span>'}${next?`<a href="#${next.id}">${esc(next.t)} →</a>`:''}</div>
     </article></div></section>`;
 }
@@ -148,14 +157,25 @@ function deView(d) {
   </div></section>`;
 }
 
+// ---- tài liệu PDF từng buổi ----
+const okId = f => /^[A-Za-z0-9_-]{20,60}$/.test(f);
+const buoiNums = n => { const m = String(n).match(/^(\d+)\s*[–-]\s*(\d+)$/); if (!m) return [String(n)]; const a = []; for (let i = +m[1]; i <= +m[2]; i++) a.push(String(i)); return a; };
+function pdfCell(n) {
+  const P = window.PDFS || {}; const nums = P[n] ? [String(n)] : buoiNums(n);
+  const list = nums.flatMap(k => (P[k] || []).map(x => [k, x[0], x[1]])).filter(x => okId(x[1]));
+  if (!list.length) return '<span class="mute">Chưa có</span>';
+  if (AU().locked()) return `<span class="mute">${list.length} tài liệu · cần đăng nhập</span>`;
+  return list.map(x => `<button class="tag pdfbtn" type="button" data-pdf="${x[1]}" data-pt="${esc((nums.length > 1 ? 'Buổi ' + x[0] + ': ' : '') + x[2])}">${esc((nums.length > 1 ? 'B' + x[0] + ' · ' : '') + x[2])}</button>`).join('');
+}
+
 // ---- lộ trình ----
 function road() {
   const chang = [...new Set(ROAD.map(r => r.ch))];
   return `<section class="band"><div class="wrap">
-    <h2>Lộ trình ôn theo buổi</h2>
-    <p class="les">33 buổi theo đúng thứ tự khóa Học cấp tốc. Mỗi buổi: xem video của buổi trong khóa, làm đề của buổi, rồi học lại các bài lý thuyết được gợi ý ở cột cuối. Tích ô khi xong buổi.</p>
-    ${chang.map(c => `<h3>${esc(c)}</h3><div class="tw"><table class="stack"><thead><tr><th>Xong</th><th>Buổi</th><th>Nội dung</th><th>Học kèm trên trang này</th></tr></thead><tbody>
-      ${ROAD.filter(r => r.ch===c).map(r => `<tr><td><input type="checkbox" id="b-${r.n}" data-b="${r.n}" aria-label="Xong buổi ${esc(r.n)}" ${st.buoi[r.n]?'checked':''} style="width:22px;height:22px"></td><td><b>${esc(r.n)}</b></td><td>${esc(r.t)}</td><td>${r.l.map(id => LES[id] ? `<a href="#${id}" class="tag">${esc(LES[id].it.t)}</a>` : (DE.find(d=>d.id===id)?`<a href="#${id}" class="tag">${esc(DE.find(d=>d.id===id).t)}</a>`:'')).join('')}</td></tr>`).join('')}
+    <h2>Học cấp tốc</h2>
+    <p class="les">33 buổi theo đúng thứ tự khóa Học cấp tốc. Mỗi buổi: xem video của buổi trong khóa, mở tài liệu PDF của buổi để làm đề, rồi học lại các bài lý thuyết được gợi ý ở cột cuối. Tích ô khi xong buổi.</p>
+    ${chang.map(c => `<h3>${esc(c)}</h3><div class="tw"><table class="stack"><thead><tr><th>Xong</th><th>Buổi</th><th>Nội dung</th><th>Tài liệu PDF của buổi</th><th>Học kèm trên trang này</th></tr></thead><tbody>
+      ${ROAD.filter(r => r.ch===c).map(r => `<tr><td><input type="checkbox" id="b-${r.n}" data-b="${r.n}" aria-label="Xong buổi ${esc(r.n)}" ${st.buoi[r.n]?'checked':''} style="width:22px;height:22px"></td><td><b>${esc(r.n)}</b></td><td>${esc(r.t)}</td><td>${pdfCell(r.n)}</td><td>${r.l.map(id => LES[id] ? `<a href="#${id}" class="tag">${esc(LES[id].it.t)}</a>` : (DE.find(d=>d.id===id)?`<a href="#${id}" class="tag">${esc(DE.find(d=>d.id===id).t)}</a>`:'')).join('')}</td></tr>`).join('')}
     </tbody></table></div>`).join('')}
   </div></section>`;
 }
@@ -168,20 +188,29 @@ function render() {
   if (sec) { html = section(sec); s = sec.id; }
   else if (LES[h]) { html = section(LES[h].sec, h); s = LES[h].sec.id; }
   else if (h === 'luyen-de') { html = deList(); s = h; }
-  else if (DE.find(d => d.id === h)) { html = deView(DE.find(d => d.id === h)); s = 'luyen-de'; }
-  else if (h === 'kiem-tra') { html = quiz(); s = h; }
+  else if (DE.find(d => d.id === h)) { const d = DE.find(x => x.id === h); html = AU().locked() ? lockPage(d.t, '<p><a href="#luyen-de">← Tất cả đề</a></p>') : deView(d); s = 'luyen-de'; }
+  else if (h === 'kiem-tra') { html = AU().locked() ? lockPage('Kiểm tra nhanh', '') : quiz(); s = h; }
   else if (h === 'lo-trinh') { html = road(); s = h; }
   else html = home();
   app.innerHTML = html;
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.s === s));
   const on = document.querySelector('#nav a.on'); if (on) on.scrollIntoView({block:'nearest', inline:'nearest'});
 }
+window.VAN9_RENDER = render;
+function lockPage(t, extra) { return `<section class="band"><div class="wrap les"><h2>${esc(t)}</h2>${extra}${AU().box()}</div></section>`; }
 let lastH = null;
 function go() { const h = location.hash; render(); if (h !== lastH) { window.scrollTo(0,0); lastH = h; } }
 window.addEventListener('hashchange', go);
 
 app.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.pdf) { const f = t.dataset.pdf; if (!okId(f)) return; const tr = t.closest('tr'); const nx = tr.nextElementSibling;
+    if (nx && nx.classList.contains('pdfrow') && nx.dataset.f === f) { nx.remove(); t.classList.remove('on'); return; }
+    if (nx && nx.classList.contains('pdfrow')) nx.remove();
+    tr.querySelectorAll('[data-pdf]').forEach(b => b.classList.toggle('on', b === t));
+    const row = document.createElement('tr'); row.className = 'pdfrow'; row.dataset.f = f;
+    row.innerHTML = `<td colspan="5"><div class="pdfbox"><div class="pdfhd"><b>${t.dataset.pt}</b><a class="alink" href="https://drive.google.com/file/d/${f}/view" target="_blank" rel="noopener">Mở trên Drive</a></div><iframe class="pdfframe" src="https://drive.google.com/file/d/${f}/preview" title="Tài liệu PDF" loading="lazy"></iframe><p class="anote">Cần đăng nhập Gmail đã được cấp quyền mới xem được. Nếu khung báo không có quyền, bấm "Mở trên Drive".</p></div></td>`;
+    tr.after(row); return; }
   if (t.dataset.play) { const f = t.dataset.play; if (!/^[A-Za-z0-9_-]{20,60}$/.test(f)) return; const box = t.closest('.audio').querySelector('.aplayer');
     box.innerHTML = ''; const fr = document.createElement('iframe'); fr.src = 'https://drive.google.com/file/d/' + f + '/preview'; fr.title = 'Bài giảng'; fr.allow = 'autoplay'; fr.loading = 'lazy'; fr.className = 'aframe'; box.appendChild(fr);
     t.closest('.audio').querySelectorAll('[data-play]').forEach(b => b.classList.toggle('on', b === t)); return; }
@@ -203,4 +232,4 @@ app.addEventListener('input', e => { const t = e.target; if (t.dataset.k) { st.a
 
 const boot = () => go();
 if (hot && hot.ready) hot.ready(d => { if (d && d.st) Object.assign(st, d.st); boot(); }); else boot();
-}
+};

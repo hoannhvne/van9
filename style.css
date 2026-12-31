@@ -1,8 +1,8 @@
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#16121d);--ink:light-dark(#1d1726,#ece8f3);--mute:light-dark(#5d5670,#b5adc4);
---tim:light-dark(#3f2477,#2a1b47);--tim2:light-dark(#5b3aa0,#b69cf0);--timnhat:light-dark(#efeaf8,#241c33);
---do:light-dark(#d1242f,#ff6b6b);--line:light-dark(#dde3f0,#2e2840);--card:light-dark(#ffffff,#1d1827);
---o:light-dark(#e8eef9,#231d30);--ok:light-dark(#1f7a3d,#6ad08f);--paper:light-dark(#ffffff,#1e1929)}
+--bg:light-dark(#ffffff,#0d1620);--ink:light-dark(#0f2133,#e6eef6);--mute:light-dark(#4b5e72,#a9b9c9);
+--tim:light-dark(#0a4c86,#0b2a45);--tim2:light-dark(#0d68b1,#7cc3ff);--timnhat:light-dark(#e6f1fb,#11263b);
+--do:light-dark(#d1242f,#ff6b6b);--line:light-dark(#d4e3f0,#22364a);--card:light-dark(#ffffff,#122030);
+--o:light-dark(#e3eef9,#172a3c);--ok:light-dark(#1f7a3d,#6ad08f);--paper:light-dark(#ffffff,#122131)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
@@ -45,10 +45,10 @@ background-image:linear-gradient(90deg,transparent 46px,#f2a7ae 46px 48px,transp
 .sheet .hd{text-align:center;font-weight:800;font-size:15px;letter-spacing:.02em}
 .sheet .sub{text-align:center;font-size:13px;color:#5d5670;margin-bottom:12px}
 .sheet .score{position:absolute;left:4px;top:14px;width:40px;height:40px;border:2.5px solid #d1242f;border-radius:50%;color:#d1242f;font:700 18px/35px "Noto Serif",serif;text-align:center;transform:rotate(-8deg)}
-.blk{display:block;text-decoration:none;color:inherit;border:2px solid #3f2477;border-radius:8px;padding:10px 14px;margin:8px 0;background:#f6f2fd;transition:transform .15s}
+.blk{display:block;text-decoration:none;color:inherit;border:2px solid var(--tim);border-radius:8px;padding:10px 14px;margin:8px 0;background:var(--timnhat);transition:transform .15s}
 .blk:hover{transform:translateX(4px)}
-.blk b{display:block;font-size:16px;color:#3f2477}
-.blk span{font-size:14px;color:#3b3450}
+.blk b{display:block;font-size:16px;color:var(--tim2)}
+.blk span{font-size:14px;color:var(--mute)}
 .blk i{float:right;font-style:normal;font:700 17px "Noto Serif",serif;color:#d1242f}
 .blk.v{background:#fff5f5;border-color:#d1242f}.blk.v b{color:#9c1a22}
 .blk.x{background:#f1f8f3;border-color:#1f7a3d}.blk.x b{color:#145c2c}
@@ -128,3 +128,18 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .abtn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;background:var(--tim2);color:var(--bg);border-color:var(--tim2);text-decoration:none;font-weight:600}
 .abtn:hover{opacity:.9}
 .anote{font-size:13.5px;color:var(--mute);margin:8px 0 0}
+
+.authbar{margin-left:auto;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.authbar .who{font-size:13px;opacity:.85;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.authbar button{min-height:36px;padding:4px 12px;border-color:#ffffffaa;color:#fff}
+.authbar button.pri{background:#fff;color:var(--tim);border-color:#fff}
+.box.lock{border-left-color:var(--do)}
+.box.lock button{margin-top:6px}
+@media(max-width:700px){.authbar{margin-left:0;padding-bottom:4px}}
+.pdfbtn{cursor:pointer;min-height:36px;margin:2px 4px 2px 0;text-align:left}
+.pdfbtn.on{background:var(--tim2);color:var(--bg)}
+.pdfrow td{padding:0 0 12px}
+.pdfbox{border:1.5px solid var(--tim2);border-radius:10px;padding:10px}
+.pdfhd{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.pdfframe{width:100%;height:75vh;min-height:420px;border:0;border-radius:6px;background:#fff}
+.mute{opacity:.6;font-size:14px}
